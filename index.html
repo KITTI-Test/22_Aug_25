@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hand Tracking with Mediapipe</title>
+  <style>
+      body {
+          margin: 0;
+          overflow: hidden;
+          display: flex;
+          justify-content: flex-start;
+          align-items: flex-start;
+          height: 100vh;
+          background: #000;
+          flex-direction: column;
+      }
+      
+      #container {
+          position: relative;
+          width: 1112px;
+          height: 834px;
+      }
+
+      video, canvas {
+          position: absolute;
+          width: 100%;
+          height: 100%;
+          transform: scaleX(-1); /* แก้กลับด้านเหมือนกระจก */
+      }
+
+      #zoneBox {
+          position: absolute;
+          top: 0px;
+          left: 0px;
+          right: 0px;
+          width: 250px;
+          height: 200px;
+          border: 3px solid red;
+          background-color: rgba(255, 0, 0, 0.1);
+          display: none; /* ซ่อนไว้ก่อน */
+      }
+
+      #positionBox {
+          position: absolute;
+          bottom: 10px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 80%;
+          background: rgba(255, 255, 255, 0.8);
+          border: none;
+          text-align: center;
+          font-size: 16px;
+          padding: 10px;
+          border-radius: 10px;
+      }
+
+      .textbox {
+          position: absolute;
+          padding: 10px;
+          font-size: 40px;
+          color: red;
+          font-family: Arial, sans-serif;
+          transition: all 0.3s ease; /* เพิ่มการเปลี่ยนแปลงแบบนุ่มนวล */
+      }
+
+      /* ตำแหน่งเริ่มต้นสำหรับหน้าจอขนาดใหญ่ */
+      #textbox1 { /* A */
+          top: 100px;
+          left: 20px;
+      }
+
+      #textbox2 { /* C */
+          bottom: 300px;
+          left: 20px;
+      }
+
+      #textbox3 {  /*B*/
+          top: 100px;
+          right: 800px;
+      }
+
+      #textbox4 {  /*D*/
+          bottom: 300px;
+          right: 800px;
+      }
+
+      #textbox5 {
+          bottom: 100px;
+          right: 1050px;
+      }
+
+      #textbox6 {/*Judge*/
+          bottom: 100px;
+          right: 1100px;
+      }
+
+      #textbox7 { /*Question*/
+          bottom: 190px;
+          right: 1050px;
+      }
+      
+      #textbox8 {
+          bottom: 100px;
+          left: 100px;
+      }
+      
+      #textbox9 {
+          bottom: 100px;
+          left: 250px;
+      }
+      
+      #textbox10 {
+          bottom: 100px;
+          left: 400px;
+      }
+
+      #actionButton {
+          padding: 15px 30px;
+          font-size: 18px;
+          cursor: pointer;
+      }
+
+      /* Media Queries สำหรับหน้าจอขนาดต่างๆ */
+      
+      /* สำหรับหน้าจอขนาดกลาง ( tablets ) */
+      @media (max-width: 1200px) {
+          #container {
+              width: 90vw;
+              height: 67.5vw; /* อัตราส่วน 4:3 */
+          }
+          
+          .textbox {
+              font-size: 32px;
+          }
+          
+          #textbox1 {
+              top: 8%;
+              left: 2%;
+          }
+
+          #textbox2 {
+              bottom: 36%;
+              left: 2%;
+          }
+
+          #textbox3 {
+              top: 8%;
+              right: 72%;
+          }
+
+          #textbox4 {
+              bottom: 36%;
+              right: 72%;
+          }
+      }
+      
+      /* สำหรับหน้าจอขนาดเล็ก ( โทรศัพท์ ) */
+      @media (max-width: 768px) {
+          #container {
+              width: 95vw;
+              height: 71.25vw; /* อัตราส่วน 4:3 */
+          }
+          
+          .textbox {
+              font-size: 24px;
+              padding: 5px;
+          }
+          
+          #textbox1 {
+              top: 5%;
+              left: 1%;
+          }
+
+          #textbox2 {
+              bottom: 40%;
+              left: 1%;
+          }
+
+          #textbox3 {
+              top: 5%;
+              right: 75%;
+          }
+
+          #textbox4 {
+              bottom: 40%;
+              right: 75%;
+          }
+          
+          #positionBox {
+              font-size: 14px;
+              width: 90%;
+          }
+      }
+
+      /* สำหรับหน้าจอ Tablet 12 นิ้ว (2560x1600) */
+      @media (min-width: 1600px) and (max-width: 2560px) and (orientation: landscape) {
+          #container {
+              width: 70vw;
+              height: 52.5vw; /* อัตราส่วน 4:3 */
+              max-width: 1200px;
+              max-height: 900px;
+          }
+          
+          .textbox {
+              font-size: 36px;
+          }
+          
+          #textbox1 {
+              top: 10%;
+              left: 3%;
+          }
+
+          #textbox2 {
+              bottom: 35%;
+              left: 3%;
+          }
+
+          #textbox3 {
+              top: 10%;
+              right: 70%;
+          }
+
+          #textbox4 {
+              bottom: 35%;
+              right: 70%;
+          }
+          
+          #textbox5 {
+              bottom: 10%;
+              right: 75%;
+          }
+
+          #textbox6 {
+              bottom: 10%;
+              right: 80%;
+          }
+
+          #textbox7 {
+              bottom: 20%;
+              right: 75%;
+          }
+          
+          #textbox8, #textbox9, #textbox10 {
+              bottom: 10%;
+          }
+          
+          #positionBox {
+              font-size: 16px;
+              width: 85%;
+          }
+      }
+
+      /* สำหรับหน้าจอขนาดใหญ่มาก */
+      @media (min-width: 1920px) {
+          #container {
+              width: 60vw;
+              height: 45vw; /* อัตราส่วน 4:3 */
+          }
+          
+          .textbox {
+              font-size: 48px;
+          }
+      }
+  </style>
+</head>
+<body>
+    <div id="container">
+        <video id="video" autoplay muted playsinline></video>
+        <canvas id="canvas"></canvas>
+        <textarea id="positionBox" rows="2" readonly></textarea>
+    </div>
+
+    <button id="actionButton">Start Program</button>
+
+    <div id="textbox1" class="textbox"></div>
+    <div id="textbox2" class="textbox"></div>
+    <div id="textbox3" class="textbox"></div>
+    <div id="textbox4" class="textbox"></div>
+    <div id="textbox5" class="textbox"></div>
+    <div id="textbox6" class="textbox"></div>
+    <div id="textbox7" class="textbox"></div>
+    <div id="textbox8" class="textbox"></div>
+    <div id="textbox9" class="textbox"></div>
+    <div id="textbox10" class="textbox"></div>
+    <div id="zoneBox"></div>
+
+    <audio id="myAudio1">
+        <source src="correct-6033.mp3" type="audio/mpeg">
+    </audio>
+
+    <audio id="myAudio2">
+        <source src="false1.mp3" type="audio/mpeg">
+    </audio>
+
+    <audio id="myAudio3">
+        <source src="Center.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- Mediapipe Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+
+    <script>
+        // ฟังก์ชันสำหรับปรับตำแหน่ง textbox ตามขนาดหน้าจอ
+        function adjustTextboxPositions() {
+            const screenWidth = window.innerWidth;
+            const screenHeight = window.innerHeight;
+            
+            // ตั้งค่าตำแหน่งแบบไดนามิกตามขนาดหน้าจอ
+            if (screenWidth < 768) {
+                // สำหรับหน้าจอเล็ก (โทรศัพท์)
+                document.getElementById('textbox1').style.top = '5%';
+                document.getElementById('textbox1').style.left = '2%';
+                
+                document.getElementById('textbox2').style.bottom = '40%';
+                document.getElementById('textbox2').style.left = '2%';
+                
+                document.getElementById('textbox3').style.top = '5%';
+                document.getElementById('textbox3').style.right = '75%';
+                
+                document.getElementById('textbox4').style.bottom = '40%';
+                document.getElementById('textbox4').style.right = '75%';
+            } else if (screenWidth < 1200) {
+                // สำหรับหน้าจอกลาง (แท็บเล็ต)
+                document.getElementById('textbox1').style.top = '8%';
+                document.getElementById('textbox1').style.left = '2%';
+                
+                document.getElementById('textbox2').style.bottom = '36%';
+                document.getElementById('textbox2').style.left = '2%';
+                
+                document.getElementById('textbox3').style.top = '8%';
+                document.getElementById('textbox3').style.right = '72%';
+                
+                document.getElementById('textbox4').style.bottom = '36%';
+                document.getElementById('textbox4').style.right = '72%';
+            } else if (screenWidth >= 1600 && screenWidth <= 2560 && window.matchMedia("(orientation: landscape)").matches) {
+                // สำหรับ Tablet 12 นิ้ว (2560x1600) ในแนวนอน
+                document.getElementById('textbox1').style.top = '10%';
+                document.getElementById('textbox1').style.left = '3%';
+                
+                document.getElementById('textbox2').style.bottom = '35%';
+                document.getElementById('textbox2').style.left = '3%';
+                
+                document.getElementById('textbox3').style.top = '10%';
+                document.getElementById('textbox3').style.right = '70%';
+                
+                document.getElementById('textbox4').style.bottom = '35%';
+                document.getElementById('textbox4').style.right = '70%';
+                
+                document.getElementById('textbox5').style.bottom = '10%';
+                document.getElementById('textbox5').style.right = '75%';
+                
+                document.getElementById('textbox6').style.bottom = '10%';
+                document.getElementById('textbox6').style.right = '80%';
+                
+                document.getElementById('textbox7').style.bottom = '20%';
+                document.getElementById('textbox7').style.right = '75%';
+                
+                document.getElementById('textbox8').style.bottom = '10%';
+                document.getElementById('textbox9').style.bottom = '10%';
+                document.getElementById('textbox10').style.bottom = '10%';
+            } else {
+                // สำหรับหน้าจอใหญ่ (デスクトップ)
+                document.getElementById('textbox1').style.top = '100px';
+                document.getElementById('textbox1').style.left = '20px';
+                
+                document.getElementById('textbox2').style.bottom = '300px';
+                document.getElementById('textbox2').style.left = '20px';
+                
+                document.getElementById('textbox3').style.top = '100px';
+                document.getElementById('textbox3').style.right = '800px';
+                
+                document.getElementById('textbox4').style.bottom = '300px';
+                document.getElementById('textbox4').style.right = '800px';
+            }
+            
+            // อัพเดทข้อมูลใน positionBox
+            if (positionBox) {
+                positionBox.value = `Screen: ${screenWidth}x${screenHeight}`;
+            }
+        }
+
+        // เรียกใช้ฟังก์ชันเมื่อโหลดหน้าและเมื่อปรับขนาดหน้าจอ
+        window.addEventListener('load', adjustTextboxPositions);
+        window.addEventListener('resize', adjustTextboxPositions);
+
+        // ส่วนที่เหลือของโค้ดเดิม
+        const videoElement = document.getElementById('video');
+        const canvasElement = document.getElementById('canvas');
+        const canvasCtx = canvasElement.getContext('2d');
+        const positionBox = document.getElementById('positionBox');
+        const box = document.getElementById('zoneBox');
+        const button = document.getElementById('actionButton');
+        let model = null;
+        let Count_Control = 1;
+        let Pos_X = null;
+        let Pos_Y = null;
+        let R_D = null;
+        let Last_Po = null;
+        let Last_R_D = null;
+        let Answer = null;
+        let A_Answer = null;
+
+        const numbers = [10];
+        let Total = 0;
+        let OK = 0;
+        let Fail = 0;
+        let Max = 0;
+        let ClearStart = 1;
+        
+        button.addEventListener('click', () => {
+            Max_Json();
+            ClearStart = 0;
+            button.textContent = 'Run';      // เปลี่ยนข้อความปุ่ม
+            Last_Po = "";
+        });
+
+        const hands = new Hands({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+
+        hands.setOptions({
+            maxNumHands: 1,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.7,
+            minTrackingConfidence: 0.7
+        });
+
+        hands.onResults(results => {
+            canvasCtx.save();
+            canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+            canvasCtx.drawImage(results.image, 0, 0, canvasElement.width, canvasElement.height);
+
+            if (results.multiHandLandmarks.length > 0 && Max != 0) {
+                const landmarks = results.multiHandLandmarks[0];
+                drawConnectors(canvasCtx, landmarks, HAND_CONNECTIONS, { color: '#00FF00', lineWidth: 2 });
+                drawLandmarks(canvasCtx, landmarks, { color: '#FF0000', lineWidth: 1 });
+
+                const wrist = landmarks[0]; // จุดข้อมือ
+                const x = (1 - wrist.x).toFixed(2); // กลับด้านให้ค่าตรงกับหน้าจอ
+                const y = wrist.y.toFixed(2);
+                positionBox.value = `Wrist Position - X: ${x}, Y: ${y},Max:${Max},Count_Control:${Count_Control},Total:${Total},C:${ClearStart}`;
+                Pos_X = x;
+                Pos_Y = y;
+                if (ClearStart == 0) {
+                    checkLocat();
+                }
+            } else {
+                if (Max != 0) {
+                    positionBox.value = 'Ready Wait  hand detected';
+                }
+            }
+
+            canvasCtx.restore();
+        });
+
+        const camera = new Camera(videoElement, {
+            onFrame: async () => {
+                await hands.send({ image: videoElement });
+            },
+            width: 640,
+            height: 480
+        });
+
+        let jsonDataArray = [];
+
+        async function Loop_Main() {
+             if (Count_Control == Max) {
+                Count_Control = 1;
+                ClearStart = 1;
+                button.textContent = 'Wait Start';
+            }
+
+            if (Total == (3 - 1) && Max != 0) {
+            }
+
+            if (ClearStart == 0) {
+                if (Count_Control == 1) {
+                    Total = 0;
+                    OK = 0;
+                    Fail = 0;
+                    generateRandomNumbers();
+                }
+                
+                fetchJson(numbers[Count_Control-1]);
+                Count_Control = Count_Control + 1;
+            }
+        }
+
+        async function fetchJson(a) {
+            const url = "https://raw.githubusercontent.com/KITTI-Test/Scient_Animal/refs/heads/main/Data.json";
+                         
+            const statusDiv = document.getElementById('status');
+            const outputDiv = document.getElementById('output');
+
+            if (!url) {
+                statusDiv.innerHTML = '<p style="color: red;">Please enter a URL</p>';
+                return;
+            }
+
+            try {
+                const response = await fetch(url);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const jsonText = await response.text();
+                jsonDataArray = JSON.parse(jsonText);
+                
+                if (a > 0) {
+                    document.getElementById("textbox7").innerText = jsonDataArray[a].Q;
+
+                    document.getElementById("textbox1").innerText = jsonDataArray[a].A;
+                    document.getElementById("textbox2").innerText = jsonDataArray[a].C;
+                    document.getElementById("textbox3").innerText = jsonDataArray[a].B;
+                    document.getElementById("textbox4").innerText = jsonDataArray[a].D;
+                    Answer = jsonDataArray[a].Ans;
+                }
+                else {
+                    document.getElementById("textbox1").innerText = a;
+                }
+
+                console.log('Parsed data array:', jsonDataArray);
+
+            } catch (error) {
+                statusDiv.innerHTML = `<p style="color: red;">Error: ${error.message}</p>`;
+                console.error('Error fetching or parsing JSON:', error);
+            }
+        }
+
+        async function Max_Json() {
+            const url = "https://raw.githubusercontent.com/KITTI-Test/Scient_Animal/refs/heads/main/Data.json";
+            const statusDiv = document.getElementById('status');
+            const outputDiv = document.getElementById('output');
+
+            if (!url) {
+                statusDiv.innerHTML = '<p style="color: red;">Please enter a URL</p>';
+                return;
+            }
+
+            try {
+                const response = await fetch(url);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const jsonText = await response.text();
+                jsonDataArray = JSON.parse(jsonText);
+                Max = jsonDataArray[0].Q;
+
+                console.log('Parsed data array:', jsonDataArray);
+
+            } catch (error) {
+                statusDiv.innerHTML = `<p style="color: red;">Error: ${error.message}</p>`;
+                console.error('Error fetching or parsing JSON:', error);
+            }
+        }
+        
+        camera.start();
+
+        function checkLocat() {
+            if (Pos_X < 0.35 && Pos_Y < 0.35) {
+                if (Last_Po == "Center") {
+                    Last_Po = "A";
+                    document.getElementById("textbox5").innerText = "A";
+                    A_Answer = "Ready";
+                    box.style.top = '20px';
+                    box.style.left = '20px';
+                    box.style.right = 'auto';
+                    box.style.bottom = 'auto';
+                    box.style.display = 'block';
+                }
+            }
+            else if (Pos_X > 0.75 && Pos_Y < 0.4) {
+                if (Last_Po == "Center") {
+                    Last_Po = "B";
+                    document.getElementById("textbox5").innerText = "B";
+                    A_Answer = "Ready";
+                    box.style.top = '20px';
+                    box.style.left = '840px';
+                    box.style.right = 'auto';
+                    box.style.bottom = 'auto';
+                    box.style.display = 'block';
+                }
+            }
+            else if (Pos_X < 0.25 && Pos_Y > 0.85) {
+                if (Last_Po == "Center") {
+                    Last_Po = "C";
+                    document.getElementById("textbox5").innerText = "C";
+                    A_Answer = "Ready";
+                    box.style.top = '600px';
+                    box.style.left = '20px';
+                    box.style.right = 'auto';
+                    box.style.bottom = 'auto';
+                    box.style.display = 'block';
+                }
+            }
+            else if (Pos_X > 0.8 && Pos_Y > 0.8) {
+                if (Last_Po == "Center") {
+                    Last_Po = "D";
+                    document.getElementById("textbox5").innerText = "D";
+                    A_Answer = "Ready";
+                    box.style.top = '600px';
+                    box.style.left = '840px';
+                    box.style.right = 'auto';
+                    box.style.bottom = 'auto';
+                    box.style.display = 'block';
+                }
+            }
+            else if (Pos_X > 0.37 && Pos_X < 0.74 && Pos_Y > 0.45 && Pos_Y < 0.74 && Last_Po != "Center" && Max != 0) {
+                if (Last_Po != "Center") {
+                    Last_Po = "Center";
+                    document.getElementById("textbox5").innerText = "Center";
+                    document.getElementById("textbox6").innerText = "";
+                    playSound(3);
+                    box.style.display = 'none';
+                    Loop_Main();
+                }
+            }
+
+            if (Answer == document.getElementById("textbox5").innerText && document.getElementById("textbox6").innerText != "Jud" && A_Answer == "Ready" && Last_Po != "Center") {
+                document.getElementById("textbox1").innerText = "OK";
+                document.getElementById("textbox6").innerText = "Jud";
+                A_Answer = "";
+                playSound(1);
+                OK = OK + 1;
+            }
+            else if (Answer != document.getElementById("textbox5").innerText && document.getElementById("textbox6").innerText != "Jud" && A_Answer == "Ready" && Last_Po != "Center") {
+                document.getElementById("textbox1").innerText = "Fail";
+                document.getElementById("textbox6").innerText = "Jud";
+                A_Answer = "";
+                playSound(2);
+                Fail = Fail + 1;
+            }
+            
+            Total = OK + Fail;
+            document.getElementById("textbox8").innerText = Total;
+            document.getElementById("textbox9").innerText = OK;
+            document.getElementById("textbox10").innerText = Fail;
+        }
+
+        function playSound(count) {
+            if (count == 1) {
+                var audio = document.getElementById('myAudio1');
+            }
+            else if (count == 2) {
+                var audio = document.getElementById('myAudio2');
+            }
+            else {
+                var audio = document.getElementById('myAudio3');
+            }
+            audio.play();
+        }
+
+        function generateRandomNumbers() {
+            const number_Buffer = [];
+            for (let i = 1; i <= 10; i++) {
+                number_Buffer.push(i);
+            }
+
+            for (let i = number_Buffer.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [number_Buffer[i], number_Buffer[j]] = [number_Buffer[j], number_Buffer[i]];
+            }
+
+            for (let i = 0; i < 10; i++) {
+                numbers[i] = number_Buffer[i];
+            }
+        }
+    </script>
+</body>
+</html>
